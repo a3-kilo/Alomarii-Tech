@@ -676,6 +676,8 @@ ul, ol { padding: 0; list-style: none; }
   .compare-table td::before { content: attr(data-l); color: var(--on-dark-dim); }
   .compare-table .is-featured { background: none; }
   .request-modal { padding: 0; align-items: end; bottom: auto; height: var(--modal-h, 100dvh); }
+  /* The backdrop reaches past the screen edges, so the page never shows through while the keyboard moves. */
+  .request-modal-backdrop { position: fixed; inset: -40vh 0; }
   .request-dialog { width: 100%; max-height: calc(var(--modal-h, 100dvh) - 10px); border-radius: 18px 18px 0 0; }
   .request-dialog-scroll { padding: 22px 20px 28px; }
   .request-fields-two, .focus-grid, .timing-grid, .modal-plan-selector { grid-template-columns: 1fr; }

@@ -187,7 +187,27 @@
     };
     vv.addEventListener('resize', fit);
     vv.addEventListener('scroll', fit);
-    new MutationObserver(fit).observe(modal, { attributes: true, attributeFilter: ['hidden', 'class'] });
+    /* While the form is open on a phone, the page behind is pinned in place, so iPhone cannot
+       slide it around when the keyboard opens or closes. Its scroll position is restored on close. */
+    let lockedAt = null;
+    const lock = () => {
+      if (lockedAt !== null) return;
+      lockedAt = window.scrollY;
+      Object.assign(document.body.style, { position: 'fixed', top: `-${lockedAt}px`, left: '0', right: '0', width: '100%' });
+    };
+    const unlock = () => {
+      if (lockedAt === null) return;
+      const y = lockedAt;
+      lockedAt = null;
+      ['position', 'top', 'left', 'right', 'width'].forEach((k) => document.body.style.removeProperty(k));
+      window.scrollTo(0, y);
+    };
+    const touch = window.matchMedia('(pointer: coarse)');
+    new MutationObserver(() => {
+      if (!modal.hidden && (small.matches || touch.matches)) lock();
+      if (modal.hidden) unlock();
+      fit();
+    }).observe(modal, { attributes: true, attributeFilter: ['hidden', 'class'] });
     const scroller = qs('.request-dialog-scroll', modal);
     const reveal = (el) => {
       if (!scroller || !el || !small.matches) return;

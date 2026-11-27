@@ -9,6 +9,8 @@
   let requestStep = 1;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+  const touchDevice = window.matchMedia('(pointer: coarse)').matches;
+
   const qs = (selector, root = document) => root.querySelector(selector);
   const qsa = (selector, root = document) => [...root.querySelectorAll(selector)];
 
@@ -604,12 +606,13 @@
     }
 
     if (requestScroll) {
-      requestScroll.scrollTo({
-        top: 0,
-        behavior: reduceMotion.matches
-          ? 'auto'
-          : 'smooth',
-      });
+      /* Jump to the top instantly; the new step eases in on its own, so there is only one movement. */
+      requestScroll.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    /* On phones, close the keyboard before the step changes so the form does not jump twice. */
+    if (touchDevice && document.activeElement instanceof HTMLElement && requestForm?.contains(document.activeElement)) {
+      document.activeElement.blur();
     }
 
     if (focus) {
@@ -619,12 +622,10 @@
           requestForm,
         );
 
+        /* On phones, never open the keyboard by itself. */
         const target =
           requestStep === 1
-            ? qs(
-                '[name="fullName"]',
-                panel,
-              )
+            ? (touchDevice ? null : qs('[name="fullName"]', panel))
             : qs(
                 'input[name="projectFocus"]',
                 panel,
@@ -780,12 +781,15 @@
         'is-open',
       );
 
-      qs(
-        '[name="fullName"]',
-        requestForm,
-      )?.focus({
-        preventScroll: true,
-      });
+      /* Phones: let the person tap a field first, so the keyboard does not pop up on its own. */
+      if (!touchDevice) {
+        qs(
+          '[name="fullName"]',
+          requestForm,
+        )?.focus({
+          preventScroll: true,
+        });
+      }
     });
 
     refreshIcons();
@@ -1550,6 +1554,13 @@
        if the page shifts while it moves (for example when photos finish loading). */
     const clamp = (v) => Math.max(0, Math.min(v, document.documentElement.scrollHeight - window.innerHeight));
     const endAt = () => clamp(typeof target === 'function' ? target() : target);
+    /* Long distances: jump most of the way first, then glide the last stretch,
+       so the visitor does not watch the whole page race past. */
+    const far = endAt() - window.scrollY;
+    if (!reduceMotion.matches && Math.abs(far) > window.innerHeight * 1.5) {
+      window.scrollTo(0, endAt() - Math.sign(far) * window.innerHeight * 0.75);
+    }
+
     const startY = window.scrollY;
     const firstEnd = endAt();
 
@@ -1559,7 +1570,7 @@
       return;
     }
 
-    const duration = Math.min(1300, Math.max(650, 420 + Math.abs(firstEnd - startY) * 0.12));
+    const duration = Math.min(1000, Math.max(620, 420 + Math.abs(firstEnd - startY) * 0.4));
     const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2);
     const start = performance.now();
     let stopped = false;
