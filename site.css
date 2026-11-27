@@ -624,6 +624,11 @@ ul, ol { padding: 0; list-style: none; }
 .contact-options.is-highlight .contact-option:nth-child(2) { animation-delay: .12s; }
 @keyframes nudge { 0% { transform: none; } 35% { transform: translateY(-6px); box-shadow: 0 24px 40px -28px rgba(21,23,28,.45); } 100% { transform: none; } }
 
+/* Page transition used when jumping to a far section */
+.page-veil { position: fixed; inset: 0; z-index: 990; background: var(--paper); opacity: 0; pointer-events: none; transition: opacity .26s cubic-bezier(.4, 0, .2, 1); }
+.page-veil.is-on { opacity: 1; }
+.page-veil:not(.is-on) { transition-duration: .45s; }
+
 /* Phone number check */
 .phone.is-invalid { border-color: #c2410c; }
 .phone-hint { color: #b4380a; }

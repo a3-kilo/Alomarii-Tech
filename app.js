@@ -1550,46 +1550,65 @@
   ------------------------------------------------ */
 
   const glideTo = (target, done) => {
-    /* target is a number or a function returning the position, so the glide re-aims
+    /* target is a number or a function returning the position, so the movement re-aims
        if the page shifts while it moves (for example when photos finish loading). */
-    const clamp = (v) => Math.max(0, Math.min(v, document.documentElement.scrollHeight - window.innerHeight));
-    const endAt = () => clamp(typeof target === 'function' ? target() : target);
-    /* Long distances: jump most of the way first, then glide the last stretch,
-       so the visitor does not watch the whole page race past. */
-    const far = endAt() - window.scrollY;
-    if (!reduceMotion.matches && Math.abs(far) > window.innerHeight * 1.5) {
-      window.scrollTo(0, endAt() - Math.sign(far) * window.innerHeight * 0.75);
-    }
+    const maxY = () => document.documentElement.scrollHeight - window.innerHeight;
+    const endAt = () => Math.max(0, Math.min(typeof target === 'function' ? target() : target, maxY()));
 
-    const startY = window.scrollY;
-    const firstEnd = endAt();
-
-    if (reduceMotion.matches || Math.abs(firstEnd - startY) < 4) {
-      window.scrollTo(0, firstEnd);
+    if (reduceMotion.matches) {
+      window.scrollTo(0, endAt());
       done?.();
       return;
     }
 
-    const duration = Math.min(1000, Math.max(620, 420 + Math.abs(firstEnd - startY) * 0.4));
-    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2);
-    const start = performance.now();
     let stopped = false;
-    const stop = () => { stopped = true; };
+    const stop = () => { stopped = true; veil?.remove(); };
     window.addEventListener('wheel', stop, { passive: true, once: true });
-    window.addEventListener('touchstart', stop, { passive: true, once: true });
-
-    const step = (now) => {
-      if (stopped) return;
-      const t = Math.min((now - start) / duration, 1);
-      window.scrollTo(0, startY + (endAt() - startY) * ease(t));
-      if (t < 1) requestAnimationFrame(step);
-      else {
-        window.removeEventListener('wheel', stop);
-        window.removeEventListener('touchstart', stop);
-        done?.();
-      }
+    window.addEventListener('touchmove', stop, { passive: true, once: true });
+    const cleanUp = () => {
+      window.removeEventListener('wheel', stop);
+      window.removeEventListener('touchmove', stop);
     };
-    requestAnimationFrame(step);
+
+    /* Smooth scroll with soft easing: slow start, steady middle, gentle landing. */
+    const glide = (ms) => {
+      const startY = window.scrollY;
+      const start = performance.now();
+      const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - ((-2 * t + 2) ** 3) / 2);
+      const step = (now) => {
+        if (stopped) return;
+        const t = Math.min((now - start) / ms, 1);
+        window.scrollTo(0, startY + (endAt() - startY) * ease(t));
+        if (t < 1) requestAnimationFrame(step);
+        else { cleanUp(); done?.(); }
+      };
+      requestAnimationFrame(step);
+    };
+
+    const distance = Math.abs(endAt() - window.scrollY);
+    if (distance < 4) { cleanUp(); done?.(); return; }
+
+    let veil = null;
+    if (distance <= window.innerHeight * 2.5) {
+      glide(Math.min(1400, 700 + distance * 0.3));
+      return;
+    }
+
+    /* Far away: the page softly fades, moves while faded, then fades back in as it settles,
+       instead of racing past every section on the way. The top bar stays visible throughout. */
+    veil = document.createElement('div');
+    veil.className = 'page-veil';
+    document.body.append(veil);
+    requestAnimationFrame(() => veil.classList.add('is-on'));
+    setTimeout(() => {
+      if (stopped) return;
+      const end = endAt();
+      const dir = Math.sign(end - window.scrollY);
+      window.scrollTo(0, end - dir * window.innerHeight * 0.4);
+      veil.classList.remove('is-on');
+      setTimeout(() => veil?.remove(), 500);
+      glide(820);
+    }, 260);
   };
 
   const headerOffset = () => (qs('#navbar')?.offsetHeight || 72) + 12;
