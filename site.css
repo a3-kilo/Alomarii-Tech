@@ -559,18 +559,18 @@ ul, ol { padding: 0; list-style: none; }
 @media (max-width: 600px) { .phone-menu { width: 100%; } }
 
 
-/* Team: the founder, then everyone else as portrait cards. */
+/* Team: the founder first, then the team as compact rows with small portrait tiles. */
 .team-grid { display: grid; gap: clamp(40px, 5vw, 64px); }
-.founder { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: center; max-width: 960px; }
+.founder { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: center; max-width: 940px; }
 .founder-copy { max-width: 52ch; }
-.roster { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 20px; }
-.member-photo { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 12px; background: var(--tint); }
-.member-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; transition: transform .8s var(--ease); }
-.member:hover .member-photo img { transform: scale(1.03); }
+.roster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(24px, 4vw, 56px); border-top: 1px solid var(--line); }
+.member { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 20px; align-items: start; padding: 24px 0; border-bottom: 1px solid var(--line); }
+.member-photo { position: relative; grid-row: span 3; width: 96px; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 10px; background: var(--tint); }
+.member-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
 .member-initials { display: grid; place-items: center; background: var(--ink); }
-.member-initials span { color: #fff; font-size: clamp(30px, 3.4vw, 44px); font-weight: 720; font-stretch: 104%; letter-spacing: .02em; }
-.member-initials::after { content: ""; position: absolute; right: -10%; bottom: -10%; width: 46%; height: 46%; background: rgba(255,255,255,.06); transform: skewX(-39deg); }
-.member h3 { margin-top: 16px; font-size: 19px; font-weight: 700; font-stretch: 103%; letter-spacing: -.015em; line-height: 1.2; }
+.member-initials span { position: relative; z-index: 1; color: #fff; font-size: 24px; font-weight: 720; font-stretch: 104%; letter-spacing: .02em; }
+.member-initials::after { content: ""; position: absolute; right: -14%; bottom: -10%; width: 50%; height: 48%; background: rgba(255,255,255,.07); transform: skewX(-39deg); }
+.member h3 { font-size: 19px; font-weight: 700; font-stretch: 103%; letter-spacing: -.015em; line-height: 1.2; }
 .member .role { margin-top: 3px; font-size: 14px; }
 .member p:not(.role) { margin-top: 8px; font-size: 15px; line-height: 1.55; color: var(--steel); }
 
@@ -585,15 +585,17 @@ ul, ol { padding: 0; list-style: none; }
 .band-dark .dots button { background: rgba(255,255,255,.22); }
 .band-dark .dots button[aria-current="true"] { background: #fff; }
 
-@media (max-width: 1080px) {
-  .roster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 860px) {
+  .roster { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
   /* Team */
   .founder { grid-template-columns: 1fr; gap: 20px; }
-  .founder-photo { width: min(78%, 300px); }
-  .roster { gap: 24px 14px; }
-  .member h3 { font-size: 17px; margin-top: 12px; }
+  .founder-photo { width: min(64%, 260px); }
+  .member { grid-template-columns: 76px minmax(0, 1fr); column-gap: 16px; padding: 20px 0; }
+  .member-photo { width: 76px; }
+  .member-initials span { font-size: 20px; }
+  .member h3 { font-size: 17px; }
   .member .role { font-size: 13px; }
   .member p:not(.role) { font-size: 14px; }
   /* Logos in a tidy two by two grid */
@@ -617,6 +619,17 @@ ul, ol { padding: 0; list-style: none; }
   .pricing-grid { max-width: none; }
   .plan { padding: 26px 22px; }
 }
+
+/* After "Start a project", the two options gently draw attention once the page arrives. */
+.contact-options.is-highlight .contact-option { animation: nudge 1.1s var(--ease) both; }
+.contact-options.is-highlight .contact-option:nth-child(2) { animation-delay: .12s; }
+@keyframes nudge { 0% { transform: none; } 35% { transform: translateY(-6px); box-shadow: 0 24px 40px -28px rgba(21,23,28,.45); } 100% { transform: none; } }
+
+/* Phone number check */
+.phone.is-invalid { border-color: #c2410c; }
+.phone-hint { color: #b4380a; }
+.phone-hint:not([hidden]) { animation: rise .3s var(--ease); }
+.phone-menu ul:focus { outline: none; }
 
 /* Tablet */
 @media (max-width: 1080px) {

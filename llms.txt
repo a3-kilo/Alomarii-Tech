@@ -37,8 +37,8 @@ Most projects take 4 to 12 weeks from first conversation to launch, depending on
 ## Pricing (US dollars)
 
 - [Core AI](https://alomaritech.xyz/#pricing): USD 1,250 per month, or USD 12,000 per year. Focused AI automation for small teams and growing organisations, including chatbot integration, automated email workflows, a basic analytics dashboard, standard API access, email support and up to 5,000 AI operations a month.
-- [Scale AI](https://alomaritech.xyz/#pricing): USD 2,850 per month, or USD 27,360 per year. Proprietary model development, a full process automation suite, predictive analytics, priority API and webhook access, priority support and weekly optimisation calls.
-- [Nexus AI](https://alomaritech.xyz/#pricing): custom pricing. Enterprise engagements with on-premise LLM deployment, a dedicated solutions architect, managed implementation, custom data pipelines and dedicated GPU infrastructure.
+- [Scale AI](https://alomaritech.xyz/#pricing): USD 2,850 per month, or USD 27,360 per year. Custom machine learning models, end-to-end process automation, advanced predictive analytics, priority API and webhook access, priority support, weekly optimisation calls and quarterly security reviews.
+- [Nexus AI](https://alomaritech.xyz/#pricing): custom pricing. Fully custom AI development for large organisations, with on-premise language model deployment, dedicated GPU infrastructure, a dedicated solutions architect, fully managed implementation, custom data pipelines and AI roadmap planning.
 
 Yearly billing saves 20%. Exact scope is agreed with each client.
 

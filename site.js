@@ -158,6 +158,17 @@
   reveal(qsa('.ex-media'), { threshold: 0.25, waitForImage: true });
   reveal(qsa('.roster'), { threshold: 0.05 });
 
+  /* "Start a project" links lead to the contact section, where both options are clear. */
+  const options = qs('.contact-options');
+  qsa('a[href="#contact"]').forEach((a) => a.addEventListener('click', () => {
+    if (!options || reduce) return;
+    options.classList.remove('is-highlight');
+    const fire = () => { void options.offsetWidth; options.classList.add('is-highlight'); };
+    if ('onscrollend' in window) window.addEventListener('scrollend', fire, { once: true });
+    else setTimeout(fire, 700);
+    setTimeout(() => options.classList.remove('is-highlight'), 2600);
+  }));
+
   /* Rows that become swipeable on phones (process steps, pricing): dots show the position. */
   qsa('[data-carousel]').forEach((row) => {
     const items = [...row.children];

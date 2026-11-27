@@ -1013,23 +1013,22 @@
       return false;
     }
 
-    /* Phone is optional. When given, it must look like a real number (6 to 15 digits). */
-    const phoneDigits = String(
-      formData.get('phone') || '',
-    ).replace(/\D/g, '');
+    /* Phone is optional. When given, it is checked against the rules for the chosen country. */
+    const phoneField = qs('#request-phone', requestForm);
+    const phoneDigits = String(formData.get('phone') || '').replace(/\D/g, '');
 
     if (
       phoneDigits &&
-      (phoneDigits.length < 7 || phoneDigits.length > 15)
+      (phoneField?.dataset.valid === 'false' || phoneDigits.length < 7 || phoneDigits.length > 15)
     ) {
+      const country = phoneField?.dataset.country;
       setRequestError(
-        'Please check the phone number, or leave it empty.',
+        country
+          ? `That doesn't look like a complete ${country} phone number. Check it, or leave it empty.`
+          : 'Please check the phone number, or leave it empty.',
       );
 
-      qs(
-        '#request-phone-number',
-        requestForm,
-      )?.focus();
+      qs('#request-phone-number', requestForm)?.focus();
 
       return false;
     }

@@ -1,8 +1,8 @@
 /*
   Phone field with a country picker.
   Country names and calling codes: countries-list (MIT). Flags: flag-icons (MIT), packed into one sprite.
-  The visible number never contains the country code; the hidden "phone" field sent with the form
-  is written as "+<code> <number>", the same shape as before.
+  Number rules, formatting and checks per country: libphonenumber-js (MIT), loaded after the page.
+  The hidden "phone" field sent with the form is "+<code> <number>" in international format.
 */
 (() => {
   'use strict';
@@ -16,7 +16,6 @@
     return { code, name, dial, i };
   });
   const byCode = Object.fromEntries(countries.map((c) => [c.code, c]));
-  /* Countries whose numbers keep their leading 0 after the country code. */
   const KEEP_ZERO = new Set(['IT', 'SM', 'VA']);
 
   const btn = box.querySelector('.phone-country');
@@ -27,9 +26,18 @@
   const menu = box.querySelector('.phone-menu');
   const search = menu.querySelector('input');
   const list = menu.querySelector('[role="listbox"]');
+  const hint = box.parentElement.querySelector('.phone-hint');
   const form = box.closest('form');
+  const touch = window.matchMedia('(pointer: coarse)').matches;
 
+  const lib = () => window.PhoneLib;
   const flagStyle = (c) => `background-position:${-(c.i % COLS) * 20}px ${-Math.floor(c.i / COLS) * 15}px`;
+
+  /* Arabic-Indic and Persian digits become 0-9, everything that is not a digit or a separator is dropped. */
+  const toLatin = (s) => s
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06F0));
+  const DIGITISH = /^[\d٠-٩۰-۹\s()-]+$/;
 
   const guess = () => {
     for (const lang of navigator.languages || [navigator.language || '']) {
@@ -42,60 +50,114 @@
   let shown = [];
   let active = -1;
 
-  const sync = () => {
-    let v = input.value.trim();
-    if (!KEEP_ZERO.has(current.code)) v = v.replace(/^0+/, '').trim();
-    hidden.value = /\d/.test(v) ? `+${current.dial} ${v}` : '';
+  const showHint = (msg) => {
+    if (!hint) return;
+    hint.textContent = msg || '';
+    hint.hidden = !msg;
+    box.classList.toggle('is-invalid', Boolean(msg));
   };
 
-  const setCountry = (c, { focusInput = false } = {}) => {
+  /* Keep the hidden value and its check in step with what is typed. */
+  const sync = () => {
+    const raw = input.value.trim();
+    const digits = raw.replace(/\D/g, '');
+    hidden.dataset.country = current.name;
+    if (!digits) { hidden.value = ''; hidden.dataset.valid = ''; return; }
+    const L = lib();
+    if (L && L.supported(current.code)) {
+      const parsed = L.parse(digits, current.code);
+      if (parsed) {
+        hidden.value = parsed.formatInternational();
+        hidden.dataset.valid = parsed.isValid() ? 'true' : 'false';
+        return;
+      }
+      hidden.dataset.valid = 'false';
+    } else {
+      hidden.dataset.valid = digits.length >= 6 && digits.length <= 14 ? 'true' : 'false';
+    }
+    const national = KEEP_ZERO.has(current.code) ? raw : raw.replace(/^0+/, '').trim();
+    hidden.value = `+${current.dial} ${national}`;
+  };
+
+  /* Formats as the person types, the way numbers are written in that country. */
+  const format = () => {
+    const L = lib();
+    if (!L || !L.supported(current.code)) return;
+    const atEnd = input.selectionStart === input.value.length;
+    if (!atEnd) return;
+    const digits = input.value.replace(/\D/g, '');
+    if (!digits) { input.value = ''; return; }
+    const out = new L.AsYouType(current.code).input(digits);
+    if (out && out.replace(/\D/g, '') === digits) input.value = out;
+  };
+
+  const setPlaceholder = () => {
+    const L = lib();
+    const ex = L && L.supported(current.code) ? L.example(current.code) : null;
+    input.placeholder = ex ? ex.formatNational() : 'Phone number';
+  };
+
+  const setCountry = (c) => {
     current = c;
     flag.setAttribute('style', flagStyle(c));
     dialEl.textContent = `+${c.dial}`;
     btn.setAttribute('aria-label', `Country code: ${c.name} +${c.dial}`);
-    input.placeholder = c.code === 'AU' ? '412 345 678' : 'Phone number';
+    setPlaceholder();
+    format();
     sync();
-    if (focusInput) input.focus();
+    showHint('');
   };
 
-  /* Only digits and simple separators can be typed. A pasted "+61 ..." or "0061 ..." picks the country. */
-  const detect = (raw) => {
-    let v = raw.trim();
-    if (!/^(\+|00)/.test(v)) return raw;
-    const digits = v.replace(/^(\+|00)/, '').replace(/\D/g, '');
-    let match = null;
-    for (const len of [4, 3, 2, 1]) {
-      const dial = digits.slice(0, len);
-      const found = countries.filter((c) => c.dial === dial);
-      if (found.length) {
-        match = found.find((c) => c.code === current.code) || found.find((c) => c.code === 'US' && dial === '1') || found[0];
-        break;
+  /* A pasted or typed "+962 7..." or "00962 7..." picks the country and keeps the rest. */
+  const detect = (value) => {
+    const intl = '+' + value.replace(/^\s*(\+|00)/, '').replace(/\D/g, '');
+    const L = lib();
+    if (L) {
+      const parsed = L.parse(intl);
+      if (parsed && parsed.country && byCode[parsed.country]) {
+        setCountry(byCode[parsed.country]);
+        return parsed.formatNational();
       }
     }
-    if (!match) return digits;
-    setCountry(match);
-    /* Drop the prefix and the calling code, keep the rest as the person wrote it. */
-    let skip = (v.startsWith('00') ? 2 : 0) + match.dial.length;
-    let k = 0;
-    while (k < v.length && skip > 0) { if (/\d/.test(v[k])) skip -= 1; k += 1; }
-    return v.slice(k).replace(/^[\s()-]+/, '');
+    const digits = intl.slice(1);
+    for (const len of [4, 3, 2, 1]) {
+      const found = countries.filter((c) => c.dial === digits.slice(0, len));
+      if (found.length) {
+        const match = found.find((c) => c.code === current.code) || found.find((c) => c.code === 'US' && len === 1) || found[0];
+        setCountry(match);
+        return digits.slice(len);
+      }
+    }
+    return digits;
   };
 
   input.addEventListener('beforeinput', (e) => {
-    if (e.data && e.inputType === 'insertText' && !/^[\d\s()-]+$/.test(e.data)) e.preventDefault();
+    if (e.data && e.inputType === 'insertText' && !DIGITISH.test(e.data)) e.preventDefault();
   });
   input.addEventListener('input', () => {
-    let v = input.value;
+    let v = toLatin(input.value);
     if (/^\s*(\+|00)\d/.test(v)) v = detect(v);
     v = v.replace(/[^\d\s()-]/g, '').replace(/\s{2,}/g, ' ');
     if (v !== input.value) input.value = v;
+    format();
     sync();
+    if (hint && !hint.hidden && hidden.dataset.valid !== 'false') showHint('');
   });
-  form?.addEventListener('reset', () => setTimeout(() => { sync(); }, 0));
+  input.addEventListener('blur', () => {
+    const L = lib();
+    const digits = input.value.replace(/\D/g, '');
+    if (L && digits && L.supported(current.code)) {
+      const parsed = L.parse(digits, current.code);
+      if (parsed && parsed.isValid()) input.value = parsed.formatNational();
+    }
+    sync();
+    if (hidden.dataset.valid === 'false' && lib()) showHint(`This doesn't look like a complete ${current.name} number.`);
+  });
+  form?.addEventListener('reset', () => setTimeout(() => { sync(); showHint(''); }, 0));
 
-  /* Country menu */
+  /* Country list */
   const render = (q = '') => {
-    const term = q.trim().toLowerCase().replace(/^\+/, '');
+    const term = toLatin(q).trim().toLowerCase().replace(/^\+/, '');
     shown = term
       ? countries.filter((c) => c.name.toLowerCase().includes(term) || c.dial.startsWith(term) || c.code.toLowerCase() === term)
       : countries;
@@ -111,28 +173,30 @@
     if (!el) { search.removeAttribute('aria-activedescendant'); return; }
     el.classList.add('is-active');
     search.setAttribute('aria-activedescendant', el.id);
+    list.setAttribute('aria-activedescendant', el.id);
     const top = el.offsetTop, bottom = top + el.offsetHeight;
     if (centre) list.scrollTop = top - list.clientHeight / 2 + el.offsetHeight / 2;
     else if (top < list.scrollTop) list.scrollTop = top;
     else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
   };
-  /* The list opens in the space that is actually visible (down, or up when there is more room above)
-     and is sized to fit, so the form never grows, scrolls or changes width when it opens or closes. */
+
+  /* The list opens in the space that is actually visible, so the form never grows or jumps. */
   const place = () => {
     const scroller = box.closest('.request-dialog-scroll');
+    const vv = window.visualViewport;
+    const visibleBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
     let area = scroller ? scroller.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+    const bottomEdge = Math.min(area.bottom, visibleBottom);
     let r = box.getBoundingClientRect();
-    /* On very short screens (a phone on its side) bring the field to the top first so the list has room. */
-    if (scroller && Math.max(area.bottom - r.bottom, r.top - area.top) < 230) {
+    if (scroller && Math.max(bottomEdge - r.bottom, r.top - area.top) < 230) {
       scroller.scrollTop += r.top - area.top - 8;
       r = box.getBoundingClientRect();
     }
-    const below = area.bottom - r.bottom - 14;
+    const below = bottomEdge - r.bottom - 14;
     const above = r.top - area.top - 14;
     const up = below < 240 && above > below;
-    const room = Math.max(110, (up ? above : below) - 58);
     menu.classList.toggle('is-up', up);
-    list.style.maxHeight = `${Math.min(264, room)}px`;
+    list.style.maxHeight = `${Math.min(264, Math.max(110, (up ? above : below) - 58))}px`;
   };
   const open = () => {
     if (!menu.hidden) return;
@@ -142,7 +206,9 @@
     search.value = '';
     render();
     requestAnimationFrame(() => menu.classList.add('is-open'));
-    search.focus({ preventScroll: true });
+    /* On phones the list opens without the keyboard; it only appears if the search box is tapped. */
+    if (touch) list.focus({ preventScroll: true });
+    else search.focus({ preventScroll: true });
   };
   const close = (focusBtn) => {
     if (menu.hidden) return;
@@ -156,7 +222,14 @@
     if (!c) return;
     setCountry(c);
     close(false);
-    input.focus();
+    if (!touch) input.focus();
+  };
+  const keys = (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive(Math.min(active + 1, shown.length - 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(Math.max(active - 1, 0)); }
+    else if (e.key === 'Enter') { e.preventDefault(); choose(active); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); }
+    else if (e.key === 'Tab') { close(false); }
   };
 
   btn.addEventListener('click', () => (menu.hidden ? open() : close(true)));
@@ -164,14 +237,10 @@
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(); }
   });
   search.addEventListener('input', () => render(search.value));
-  search.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setActive(Math.min(active + 1, shown.length - 1)); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(Math.max(active - 1, 0)); }
-    else if (e.key === 'Home' && !search.value) { e.preventDefault(); setActive(0); }
-    else if (e.key === 'End' && !search.value) { e.preventDefault(); setActive(shown.length - 1); }
-    else if (e.key === 'Enter') { e.preventDefault(); choose(active); }
-    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); }
-    else if (e.key === 'Tab') { close(false); }
+  search.addEventListener('keydown', keys);
+  list.addEventListener('keydown', (e) => {
+    if (e.key.length === 1 && /\S/.test(e.key)) { search.focus(); return; }
+    keys(e);
   });
   list.addEventListener('mousemove', (e) => {
     const li = e.target.closest('[data-k]');
@@ -183,6 +252,22 @@
   });
   document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !box.contains(e.target)) close(false); });
   window.addEventListener('resize', () => { if (!menu.hidden) place(); });
+  window.visualViewport?.addEventListener('resize', () => { if (!menu.hidden) place(); });
 
   setCountry(current);
+
+  /* Load the number rules once the page has settled, then refresh the placeholder and checks. */
+  const loadLib = () => {
+    if (lib() || document.querySelector('script[data-phone-lib]')) return;
+    const s = document.createElement('script');
+    s.src = (document.querySelector('script[src*="phone.js"]')?.src || '').replace(/phone\.js.*$/, 'assets/js/phone-lib.js');
+    s.async = true;
+    s.dataset.phoneLib = '';
+    s.onload = () => { setPlaceholder(); format(); sync(); };
+    document.head.append(s);
+  };
+  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 800));
+  if (document.readyState === 'complete') idle(loadLib);
+  else window.addEventListener('load', () => idle(loadLib), { once: true });
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-project-trigger],[data-contact-trigger],[onclick*="selectPlan"]')) loadLib(); });
 })();
