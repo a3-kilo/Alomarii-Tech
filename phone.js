@@ -207,7 +207,11 @@
     render();
     requestAnimationFrame(() => menu.classList.add('is-open'));
     /* On phones the list opens without the keyboard; it only appears if the search box is tapped. */
-    if (touch) list.focus({ preventScroll: true });
+    if (touch) {
+      /* Close the keyboard if another field had it open, then show the list. */
+      if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+      list.focus({ preventScroll: true });
+    }
     else search.focus({ preventScroll: true });
   };
   const close = (focusBtn) => {

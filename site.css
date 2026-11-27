@@ -318,7 +318,6 @@ ul, ol { padding: 0; list-style: none; }
 .founder h3 { font-size: 26px; font-weight: 720; font-stretch: 103%; letter-spacing: -.02em; line-height: 1.15; }
 .founder .role, .member .role { margin-top: 2px; font-size: 15px; font-weight: 600; color: var(--ink-2); }
 .founder-copy > p:not(.role) { margin-top: 14px; color: var(--steel); font-size: 16px; }
-.founder .skills { font-size: 14px !important; }
 .founder .text-link { margin-top: 18px; font-size: 15px; }
 
 /* Pricing */
@@ -676,8 +675,8 @@ ul, ol { padding: 0; list-style: none; }
   .compare-table td { display: flex; justify-content: space-between; gap: 12px; }
   .compare-table td::before { content: attr(data-l); color: var(--on-dark-dim); }
   .compare-table .is-featured { background: none; }
-  .request-modal { padding: 0; align-items: end; }
-  .request-dialog { width: 100%; max-height: 94dvh; border-radius: 18px 18px 0 0; }
+  .request-modal { padding: 0; align-items: end; bottom: auto; height: var(--modal-h, 100dvh); }
+  .request-dialog { width: 100%; max-height: calc(var(--modal-h, 100dvh) - 10px); border-radius: 18px 18px 0 0; }
   .request-dialog-scroll { padding: 22px 20px 28px; }
   .request-fields-two, .focus-grid, .timing-grid, .modal-plan-selector { grid-template-columns: 1fr; }
 }

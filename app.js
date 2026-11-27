@@ -1539,6 +1539,52 @@
      SMOOTH IN-PAGE NAVIGATION
   ------------------------------------------------ */
 
+  /* ------------------------------------------------
+     CALM IN-PAGE SCROLLING
+     An eased glide (instead of the browser's fast jump) that
+     stops if the visitor scrolls or touches the screen.
+  ------------------------------------------------ */
+
+  const glideTo = (target, done) => {
+    /* target is a number or a function returning the position, so the glide re-aims
+       if the page shifts while it moves (for example when photos finish loading). */
+    const clamp = (v) => Math.max(0, Math.min(v, document.documentElement.scrollHeight - window.innerHeight));
+    const endAt = () => clamp(typeof target === 'function' ? target() : target);
+    const startY = window.scrollY;
+    const firstEnd = endAt();
+
+    if (reduceMotion.matches || Math.abs(firstEnd - startY) < 4) {
+      window.scrollTo(0, firstEnd);
+      done?.();
+      return;
+    }
+
+    const duration = Math.min(1300, Math.max(650, 420 + Math.abs(firstEnd - startY) * 0.12));
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2);
+    const start = performance.now();
+    let stopped = false;
+    const stop = () => { stopped = true; };
+    window.addEventListener('wheel', stop, { passive: true, once: true });
+    window.addEventListener('touchstart', stop, { passive: true, once: true });
+
+    const step = (now) => {
+      if (stopped) return;
+      const t = Math.min((now - start) / duration, 1);
+      window.scrollTo(0, startY + (endAt() - startY) * ease(t));
+      if (t < 1) requestAnimationFrame(step);
+      else {
+        window.removeEventListener('wheel', stop);
+        window.removeEventListener('touchstart', stop);
+        done?.();
+      }
+    };
+    requestAnimationFrame(step);
+  };
+
+  const headerOffset = () => (qs('#navbar')?.offsetHeight || 72) + 12;
+
+  window.alomariGlide = glideTo;
+
   qsa('a[href^="#"]').forEach(
     (link) => {
       link.addEventListener(
@@ -1553,9 +1599,11 @@
           const href =
             link.getAttribute('href');
 
+          /* #contact has its own handler below, which lands on the two contact options. */
           if (
             !href ||
-            href === '#'
+            href === '#' ||
+            href === '#contact'
           ) {
             return;
           }
@@ -1574,14 +1622,7 @@
 
           event.preventDefault();
 
-          target.scrollIntoView({
-            behavior:
-              reduceMotion.matches
-                ? 'auto'
-                : 'smooth',
-
-            block: 'start',
-          });
+          glideTo(() => target.getBoundingClientRect().top + window.scrollY - headerOffset());
         },
       );
     },
@@ -1619,14 +1660,16 @@
           });
         }
 
-        contactSection.scrollIntoView({
-          behavior:
-            reduceMotion.matches
-              ? 'auto'
-              : 'smooth',
+        /* Land with the two options ("Send a message" and "Start a project") in view. */
+        const options = qs('.contact-options', contactSection) || contactSection;
+        const where = () => {
+          const box = options.getBoundingClientRect();
+          const room = window.innerHeight - headerOffset();
+          const top = box.top + window.scrollY - headerOffset();
+          return box.height < room ? top - (room - box.height) / 2 : top;
+        };
 
-          block: 'start',
-        });
+        glideTo(where, () => document.dispatchEvent(new CustomEvent('contact:arrived')));
       },
     );
   });

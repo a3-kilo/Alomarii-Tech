@@ -44,11 +44,11 @@ Yearly billing saves 20%. Exact scope is agreed with each client.
 
 ## Team
 
-- Amir Majdi Alomari, Founder and CEO: leads strategy and the design of Alomari Tech's AI automation systems.
-- Omar Khalid, Senior AI Engineer: builds and trains models and guides development work from prototype to launch.
-- Samir Haddad, HR and Operations Manager: responsible for recruitment, HR and day-to-day operations.
-- Layla Mansour, Cloud Infrastructure Engineer: designs and maintains the cloud environments the AI systems run on.
-- Zaid Al-Farsi, Data Scientist: prepares and analyses client data for reporting and models.
+- Amir Majdi Alomari, Founder and CEO: leads strategy, client relationships and the design of the company's AI and automation systems.
+- Omar Khalid, Senior AI Engineer: develops and trains machine learning models and leads technical delivery.
+- Samir Haddad, HR and Operations Manager: manages recruitment, HR and day-to-day operations.
+- Layla Mansour, Cloud Infrastructure Engineer: designs and maintains secure, reliable cloud infrastructure.
+- Zaid Al-Farsi, Data Scientist: analyses client data and builds reporting and predictive models.
 
 ## About Amir Alomari
 

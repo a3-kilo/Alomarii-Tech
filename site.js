@@ -163,11 +163,51 @@
   qsa('a[href="#contact"]').forEach((a) => a.addEventListener('click', () => {
     if (!options || reduce) return;
     options.classList.remove('is-highlight');
-    const fire = () => { void options.offsetWidth; options.classList.add('is-highlight'); };
-    if ('onscrollend' in window) window.addEventListener('scrollend', fire, { once: true });
-    else setTimeout(fire, 700);
-    setTimeout(() => options.classList.remove('is-highlight'), 2600);
+    document.addEventListener('contact:arrived', () => {
+      void options.offsetWidth;
+      options.classList.add('is-highlight');
+      setTimeout(() => options.classList.remove('is-highlight'), 1600);
+    }, { once: true });
   }));
+
+  /* Phones: iPhone does not move fixed elements when the keyboard opens, so the form is sized
+     to the part of the screen that is actually visible, and the field being typed in is kept in view. */
+  const modal = qs('#request-modal');
+  const vv = window.visualViewport;
+  if (modal && vv) {
+    const small = window.matchMedia('(max-width: 600px)');
+    const fit = () => {
+      if (modal.hidden || !small.matches) {
+        modal.style.removeProperty('top');
+        modal.style.removeProperty('--modal-h');
+        return;
+      }
+      modal.style.top = `${vv.offsetTop}px`;
+      modal.style.setProperty('--modal-h', `${vv.height}px`);
+    };
+    vv.addEventListener('resize', fit);
+    vv.addEventListener('scroll', fit);
+    new MutationObserver(fit).observe(modal, { attributes: true, attributeFilter: ['hidden', 'class'] });
+    const scroller = qs('.request-dialog-scroll', modal);
+    const reveal = (el) => {
+      if (!scroller || !el || !small.matches) return;
+      const r = el.getBoundingClientRect();
+      const s = scroller.getBoundingClientRect();
+      const bottom = Math.min(s.bottom, vv.offsetTop + vv.height);
+      if (r.top < s.top + 8 || r.bottom > bottom - 16) {
+        scroller.scrollBy({ top: r.top - s.top - (bottom - s.top) / 3, behavior: reduce ? 'auto' : 'smooth' });
+      }
+    };
+    modal.addEventListener('focusin', (e) => {
+      const el = e.target.closest('input:not([type="radio"]), textarea');
+      if (!el || el.closest('.phone-menu')) return;
+      setTimeout(() => reveal(el), 320);
+    });
+    vv.addEventListener('resize', () => {
+      const el = document.activeElement;
+      if (el && modal.contains(el) && el.matches('input, textarea') && !el.closest('.phone-menu')) setTimeout(() => reveal(el), 60);
+    });
+  }
 
   /* Rows that become swipeable on phones (process steps, pricing): dots show the position. */
   qsa('[data-carousel]').forEach((row) => {
