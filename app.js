@@ -687,7 +687,7 @@
       requestDescription.textContent =
         projectMode
           ? 'Two short steps to help us review your requirements and provide a relevant first response.'
-          : 'For general questions, partnership inquiries, or support requests, send us a message and we will respond by email.';
+          : 'For general questions, partnership enquiries or support requests, send us a message and we will reply by email.';
     }
   };
 
@@ -1007,6 +1007,27 @@
 
       qs(
         '[name="email"]',
+        requestForm,
+      )?.focus();
+
+      return false;
+    }
+
+    /* Phone is optional. When given, it must look like a real number (6 to 15 digits). */
+    const phoneDigits = String(
+      formData.get('phone') || '',
+    ).replace(/\D/g, '');
+
+    if (
+      phoneDigits &&
+      (phoneDigits.length < 7 || phoneDigits.length > 15)
+    ) {
+      setRequestError(
+        'Please check the phone number, or leave it empty.',
+      );
+
+      qs(
+        '#request-phone-number',
         requestForm,
       )?.focus();
 
@@ -1403,16 +1424,16 @@
             const planText =
               plan ===
               'Project Inquiry'
-                ? 'Project · plan not selected'
+                ? 'Project, no plan selected'
                 : `${plan}${
                     isSpecificPlan(
                       plan,
                     )
-                      ? ` · ${
+                      ? `, ${
                           billingCycle ===
                           'yearly'
-                            ? 'Yearly'
-                            : 'Monthly'
+                            ? 'yearly'
+                            : 'monthly'
                         }`
                       : ''
                   }`;
@@ -1581,7 +1602,8 @@
     button.addEventListener(
       'click',
       (event) => {
-        if (!contactSection) {
+        /* Buttons that already opened the request dialog should not also scroll the page. */
+        if (!contactSection || event.defaultPrevented) {
           return;
         }
 
