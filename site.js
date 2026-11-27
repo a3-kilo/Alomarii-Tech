@@ -158,6 +158,40 @@
   reveal(qsa('.ex-media'), { threshold: 0.25, waitForImage: true });
   reveal(qsa('.roster'), { threshold: 0.05 });
 
+  /* Rows that become swipeable on phones (process steps, pricing): dots show the position. */
+  qsa('[data-carousel]').forEach((row) => {
+    const items = [...row.children];
+    const dots = document.createElement('div');
+    dots.className = 'dots';
+    dots.setAttribute('aria-hidden', 'true');
+    dots.innerHTML = items.map(() => '<button type="button" tabindex="-1"></button>').join('');
+    row.after(dots);
+    const buttons = qsa('button', dots);
+    const scrolls = () => row.scrollWidth > row.clientWidth + 4;
+    const goTo = (i, smooth = true) => {
+      const pad = parseFloat(getComputedStyle(row).paddingLeft) || 0;
+      row.scrollTo({ left: items[i].offsetLeft - row.offsetLeft - pad, behavior: smooth && !reduce ? 'smooth' : 'auto' });
+    };
+    const update = () => {
+      const mid = row.scrollLeft + row.clientWidth / 2;
+      let best = 0;
+      items.forEach((it, i) => {
+        const c = it.offsetLeft - row.offsetLeft + it.offsetWidth / 2;
+        const bc = items[best].offsetLeft - row.offsetLeft + items[best].offsetWidth / 2;
+        if (Math.abs(c - mid) < Math.abs(bc - mid)) best = i;
+      });
+      if (row.scrollLeft < 8) best = 0;
+      buttons.forEach((b, i) => b.setAttribute('aria-current', String(i === best)));
+    };
+    buttons.forEach((b, i) => b.addEventListener('click', () => goTo(i)));
+    row.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
+    const start = Number(row.dataset.start || 0);
+    const init = () => { if (scrolls() && start) goTo(start, false); update(); };
+    window.addEventListener('load', init, { once: true });
+    window.matchMedia('(max-width: 600px)').addEventListener('change', init);
+    update();
+  });
+
   /* <details> that open and close smoothly instead of jumping. */
   qsa('details[data-animate]').forEach((d) => {
     const summary = qs('summary', d);

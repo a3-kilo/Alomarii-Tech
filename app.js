@@ -1048,7 +1048,8 @@
       ).get('contactMessage') || '',
     ).trim();
 
-    if (message.length < 5) {
+    /* The server needs at least 10 characters, so check the same here. */
+    if (message.length < 10) {
       setRequestError(
         'Please add a brief message so we can understand your request.',
       );
