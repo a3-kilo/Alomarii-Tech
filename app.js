@@ -1562,53 +1562,32 @@
     }
 
     let stopped = false;
-    const stop = () => { stopped = true; veil?.remove(); };
+    const stop = () => { stopped = true; };
     window.addEventListener('wheel', stop, { passive: true, once: true });
-    window.addEventListener('touchmove', stop, { passive: true, once: true });
+    window.addEventListener('touchstart', stop, { passive: true, once: true });
     const cleanUp = () => {
       window.removeEventListener('wheel', stop);
-      window.removeEventListener('touchmove', stop);
+      window.removeEventListener('touchstart', stop);
     };
 
-    /* Smooth scroll with soft easing: slow start, steady middle, gentle landing. */
-    const glide = (ms) => {
-      const startY = window.scrollY;
-      const start = performance.now();
-      const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - ((-2 * t + 2) ** 3) / 2);
-      const step = (now) => {
-        if (stopped) return;
-        const t = Math.min((now - start) / ms, 1);
-        window.scrollTo(0, startY + (endAt() - startY) * ease(t));
-        if (t < 1) requestAnimationFrame(step);
-        else { cleanUp(); done?.(); }
-      };
-      requestAnimationFrame(step);
-    };
-
-    const distance = Math.abs(endAt() - window.scrollY);
+    const startY = window.scrollY;
+    const distance = Math.abs(endAt() - startY);
     if (distance < 4) { cleanUp(); done?.(); return; }
 
-    let veil = null;
-    if (distance <= window.innerHeight * 2.5) {
-      glide(Math.min(1400, 700 + distance * 0.3));
-      return;
-    }
-
-    /* Far away: the page softly fades, moves while faded, then fades back in as it settles,
-       instead of racing past every section on the way. The top bar stays visible throughout. */
-    veil = document.createElement('div');
-    veil.className = 'page-veil';
-    document.body.append(veil);
-    requestAnimationFrame(() => veil.classList.add('is-on'));
-    setTimeout(() => {
-      if (stopped) return;
-      const end = endAt();
-      const dir = Math.sign(end - window.scrollY);
-      window.scrollTo(0, end - dir * window.innerHeight * 0.4);
-      veil.classList.remove('is-on');
-      setTimeout(() => veil?.remove(), 500);
-      glide(820);
-    }, 260);
+    /* One continuous scroll for every distance. The time grows gently with distance so short
+       hops stay quick and long trips never feel rushed; the easing starts softly and lands softly. */
+    const screens = distance / window.innerHeight;
+    const ms = Math.max(650, Math.min(1700, 520 + 300 * Math.sqrt(screens)));
+    const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - ((-2 * t + 2) ** 3) / 2);
+    const start = performance.now();
+    const step = (now) => {
+      if (stopped) { cleanUp(); return; }
+      const t = Math.min((now - start) / ms, 1);
+      window.scrollTo(0, startY + (endAt() - startY) * ease(t));
+      if (t < 1) requestAnimationFrame(step);
+      else { cleanUp(); done?.(); }
+    };
+    requestAnimationFrame(step);
   };
 
   const headerOffset = () => (qs('#navbar')?.offsetHeight || 72) + 12;
