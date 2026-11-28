@@ -36,16 +36,20 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 84px; scrollbar-width: thin; scrollbar-color: #b4b8c1 transparent; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 84px; }
 /* Clean, thin scrollbars without arrow buttons or a boxed track. */
-::-webkit-scrollbar { width: 10px; height: 10px; }
+/* Chrome, Edge, Safari: a slim rounded thumb on an invisible track, no arrows. */
+::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #b4b8c1; border: 3px solid transparent; border-radius: 999px; background-clip: padding-box; }
-::-webkit-scrollbar-thumb:hover { background-color: #8d929c; }
+::-webkit-scrollbar-thumb { background-color: rgba(21, 23, 28, .28); border: 4px solid transparent; border-radius: 999px; background-clip: padding-box; min-height: 48px; }
+::-webkit-scrollbar-thumb:hover { background-color: rgba(21, 23, 28, .5); border-width: 3px; }
+::-webkit-scrollbar-thumb:active { background-color: rgba(21, 23, 28, .62); border-width: 3px; }
+/* Firefox only: the standard properties would switch Chrome back to its default bar with arrows. */
+@supports not selector(::-webkit-scrollbar) { html { scrollbar-width: thin; scrollbar-color: rgba(21, 23, 28, .32) transparent; } }
 ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 ::-webkit-scrollbar-corner { background: transparent; }
 .band-dark ::-webkit-scrollbar-thumb { background-color: rgba(255,255,255,.25); }
-.request-dialog-scroll, .phone-menu ul, .table-wrap { scrollbar-width: thin; scrollbar-color: #c4c8d0 transparent; }
+@supports not selector(::-webkit-scrollbar) { .request-dialog-scroll, .phone-menu ul, .table-wrap { scrollbar-width: thin; scrollbar-color: #c4c8d0 transparent; } }
 
 /* Moving between the homepage and the legal pages crossfades instead of flashing. */
 @view-transition { navigation: auto; }
@@ -706,3 +710,13 @@ ul, ol { padding: 0; list-style: none; }
   .mobile-nav a { padding: 8px 0; font-size: 22px; }
   .mobile-menu-head { margin-bottom: 8px; }
 }
+/* Floating desktop scrollbar (scrollbar.js): the native bar is hidden so no strip is reserved. */
+html.has-osb { scrollbar-width: none; }
+html.has-osb::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.osb { position: fixed; top: 0; right: 0; bottom: 0; width: 16px; z-index: 2147483000; opacity: 0; transition: opacity .45s ease; }
+.osb.is-on, .osb:hover, .osb.is-drag { opacity: 1; transition-duration: .2s; }
+.osb.is-off { display: none; }
+.osb-thumb { position: absolute; top: 0; right: 4px; width: 6px; border-radius: 999px; background: rgba(132, 137, 148, .62); box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); transition: width .2s ease, background-color .2s ease; will-change: transform; cursor: default; }
+.osb:hover .osb-thumb, .osb.is-drag .osb-thumb { width: 8px; background: rgba(120, 125, 136, .85); }
+html.osb-dragging, html.osb-dragging * { user-select: none !important; cursor: default !important; }
+@media (prefers-reduced-motion: reduce) { .osb, .osb-thumb { transition: none; } }
