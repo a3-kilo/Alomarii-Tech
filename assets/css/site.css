@@ -50,6 +50,7 @@ a, button, label, input, select, textarea, summary, [role="tab"] { touch-action:
 .skip { position: absolute; left: 12px; top: -60px; z-index: 200; background: var(--ink); color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 14px; transition: top .2s; }
 .skip:focus { top: 12px; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
+[tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; }
 
 .w { max-width: 1160px; margin: 0 auto; padding-inline: max(20px, 4vw); }
 .sec { padding-block: clamp(88px, 11vw, 152px); }
