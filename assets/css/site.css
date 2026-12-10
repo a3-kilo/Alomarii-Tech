@@ -329,7 +329,8 @@ body.open { overflow: hidden; }
 .on .au { animation: sx .5s var(--e) forwards; }
 .on .au:nth-of-type(1) { animation-delay: .3s; } .on .au:nth-of-type(2) { animation-delay: .8s; } .on .au:nth-of-type(3) { animation-delay: 1.3s; } .on .au:nth-of-type(4) { animation-delay: 1.8s; }
 @keyframes sx { to { opacity: 1; transform: none; } }
-@media (max-width: 900px) { .svx { grid-template-columns: minmax(0, 1fr); } .stg { aspect-ratio: 4 / 3; } .si .stg { margin: 4px 0 26px; } }
+@media (max-width: 900px) { .svx { grid-template-columns: minmax(0, 1fr); } .stg { aspect-ratio: 4 / 3; } .si .stg { margin: 4px 0 26px; } .svx { overflow-anchor: none; } .svx > .stg { display: none; } .stg.pop { animation: stgIn .6s var(--e) .12s both; } }
+@keyframes stgIn { from { opacity: 0; transform: translateY(14px) scale(.985); } }
 @media (max-width: 520px) { .stg { aspect-ratio: 4 / 5; border-radius: 20px; } .scn { padding: 16px; } .ef dd { white-space: normal; } .chart .top { flex-direction: column; gap: 8px; } .chart svg { height: 120px; } .bb { padding: 8px 11px; } .ext { padding: 14px; } .eb { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; } .pp { height: 132px; padding: 9px; } .ef div { grid-template-columns: 58px minmax(0, 1fr); font-size: 12px; padding: 7px 0; } .si button { font-size: 17px; } .chat { font-size: 12.5px; } .inf, .aud { padding: 6px 12px; } }
 
 /* ---------- Process ---------- */

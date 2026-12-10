@@ -229,12 +229,17 @@
         else host.insertBefore(stg, $('.pg', host));
       }
     };
-    narrow.addEventListener('change', () => { if (narrow.matches) { auto = false; clearTimeout(timer); } place(); });
+    narrow.addEventListener('change', () => { if (narrow.matches) { auto = false; clearTimeout(timer); } if (!narrow.matches && index < 0) show(0); place(); });
     let inView = false;
     let timer = 0;
     items.forEach((it) => it.style.setProperty('--t', DURATION + 'ms'));
     const show = (i, byUser) => {
       if (byUser) { auto = false; clearTimeout(timer); }
+      const btn = items[i].firstElementChild;
+      const before = btn.getBoundingClientRect().top;
+      const prev = items[index];
+      const moving = byUser && narrow.matches && index >= 0 && index !== i;
+      if (moving) $('.bd', prev).style.transition = 'none';
       items.forEach((it, k) => {
         it.classList.toggle('on', k === i);
         it.classList.toggle('hold', !auto);
@@ -247,26 +252,37 @@
       $('#stg').setAttribute('aria-labelledby', 'svt' + i);
       bars.forEach((b) => { b.style.width = '0'; });
       if (i === 4) setTimeout(() => bars.forEach((b) => { b.style.width = b.dataset.w + '%'; }), 250);
-      const btn = items[i].firstElementChild;
-      const before = btn.getBoundingClientRect().top;
       index = i;
       place();
-      if (byUser && narrow.matches) {
-        /* keep the tapped service still while the previous one closes above it */
-        const end = performance.now() + 700;
-        const hold = () => {
-          const shift = btn.getBoundingClientRect().top - before;
-          if (Math.abs(shift) > 0.5) scrollBy(0, shift);
-          if (performance.now() < end) requestAnimationFrame(hold);
-        };
-        hold();
+      if (moving) {
+        /* one instant correction before the next paint, so the tapped service stays exactly where the finger is */
+        const shift = btn.getBoundingClientRect().top - before;
+        if (Math.abs(shift) > 0.5) window.scrollTo({ top: scrollY + shift, behavior: 'instant' });
+        requestAnimationFrame(() => { $('.bd', prev).style.transition = ''; });
+        if (!RM) { stg.classList.remove('pop'); void stg.offsetWidth; stg.classList.add('pop'); }
       }
       clearTimeout(timer);
       if (auto && inView) timer = setTimeout(() => show((index + 1) % items.length), DURATION);
     };
+    /* Phones: tapping the open service closes it again */
+    const close = () => {
+      auto = false;
+      clearTimeout(timer);
+      items.forEach((it, k) => {
+        it.classList.remove('on');
+        it.firstElementChild.setAttribute('aria-selected', 'false');
+        it.firstElementChild.tabIndex = k === index ? 0 : -1;
+      });
+      scenes.forEach((s) => s.classList.remove('on'));
+      index = -1;
+      place();
+    };
     sl.addEventListener('click', (e) => {
       const b = e.target.closest('button');
-      if (b) show(items.indexOf(b.parentElement), true);
+      if (!b) return;
+      const i = items.indexOf(b.parentElement);
+      if (narrow.matches && i === index) close();
+      else show(i, true);
     });
     sl.addEventListener('keydown', (e) => {
       const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
@@ -278,7 +294,7 @@
     });
     new IntersectionObserver((entries) => entries.forEach((e) => {
       inView = e.isIntersecting;
-      if (inView) show(index < 0 ? 0 : index);
+      if (inView && index >= 0) show(index);
       else clearTimeout(timer);
     }), { threshold: 0.35 }).observe($('#stg'));
     show(0);
