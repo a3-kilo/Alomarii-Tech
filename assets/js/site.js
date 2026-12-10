@@ -257,7 +257,12 @@
       if (moving) {
         /* one instant correction before the next paint, so the tapped service stays exactly where the finger is */
         const shift = btn.getBoundingClientRect().top - before;
-        if (Math.abs(shift) > 0.5) window.scrollTo({ top: scrollY + shift, behavior: 'instant' });
+        if (Math.abs(shift) > 0.5) {
+          const root = document.documentElement;
+          root.style.scrollBehavior = 'auto';
+          window.scrollTo(0, scrollY + shift);
+          root.style.scrollBehavior = '';
+        }
         requestAnimationFrame(() => { $('.bd', prev).style.transition = ''; });
         if (!RM) { stg.classList.remove('pop'); void stg.offsetWidth; stg.classList.add('pop'); }
       }
