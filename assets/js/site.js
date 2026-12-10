@@ -337,7 +337,7 @@
 <path class="al" pathLength="1" d="${alt}"/>
 ${stops.map(([x, y, n, an, d]) => `<g class="sp${d ? ' d' : ''}"><circle cx="${x}" cy="${y}" r="4.5"/><text x="${x + (an === 'start' ? 9 : an === 'left' ? -9 : 0)}" y="${y + (an === 'middle' ? -11 : 4)}" text-anchor="${an === 'left' ? 'end' : an}">${n}</text></g>`).join('')}
 <g class="inc"><circle class="pz" cx="190" cy="104" r="11"/><circle cx="190" cy="104" r="5.5"/></g>
-<g class="trk"><circle r="9"/><path d="M-5 -3.2h5.6v5.4h-5.6zM.6 -1.2h2.6l1.6 1.8v1.6H.6z"/><animateMotion begin="indefinite" dur="2.4s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".45 0 .25 1" path="${done}"/><animateMotion begin="indefinite" dur="1.6s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".45 0 .25 1" path="M222 128 Q209 137 191 133"/></g>
+<g class="trk"><circle class="tr0" r="15"/><circle class="tr1" r="11.5"/><g class="trv"><rect class="tb" x="-1.6" y="-5.6" width="9.2" height="7.4" rx="1.2"/><path class="tb" d="M-2.4 -3.6H-5.6Q-6.4 -3.6 -6.8 -2.9L-8.2 -0.4V1.8H-2.4Z"/><path class="tw" d="M-3.4 -2.6H-5.3L-6.5 -0.6H-3.4Z"/><circle class="wh" cx="-5" cy="2.4" r="1.9"/><circle class="wh" cx="4.4" cy="2.4" r="1.9"/></g><animateMotion begin="indefinite" dur="2.4s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".45 0 .25 1" path="${done}"/><animateMotion begin="indefinite" dur="1.6s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".45 0 .25 1" path="M222 128 Q209 137 191 133"/></g>
 </svg>
 <div class="eta"><small>Next stop, Strathfield</small><b><s>10:20</s><span>10:34</span></b></div></div>
 <div class="nt n1"><span class="gi wn">${ex}</span><div><b>Accident on the M4</b><small>Truck 3 rerouted via Parramatta Road, 14 minutes added</small></div></div>
@@ -462,6 +462,13 @@ ${stops.map(([x, y, n, an, d]) => `<g class="sp${d ? ' d' : ''}"><circle cx="${x
     q.classList.toggle('open', open);
     b.setAttribute('aria-expanded', String(open));
   }));
+
+  /* ---------- Compare plans ---------- */
+  const cmp = $('#cmp');
+  if (cmp) $('#cmpt').addEventListener('click', (e) => {
+    const open = cmp.classList.toggle('open');
+    e.currentTarget.setAttribute('aria-expanded', String(open));
+  });
 
   /* ---------- Enquiry form ---------- */
   const form = $('#rf');

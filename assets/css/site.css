@@ -409,8 +409,11 @@ body.open { overflow: hidden; }
 @keyframes pz { 0% { transform: scale(.5); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }
 .map .trk { opacity: 0; transition: opacity .3s .4s; }
 .live .map .trk { opacity: 1; }
-.map .trk circle { fill: #fff; }
-.map .trk path { fill: #0b0b0f; }
+.map .trk .tr0 { fill: rgba(255, 255, 255, .14); transform-box: fill-box; transform-origin: center; animation: pz 2s ease-out infinite; }
+.map .trk .tr1 { fill: #fff; stroke: rgba(11, 11, 15, .25); stroke-width: 1; }
+.map .trk .tb { fill: #0b0b0f; }
+.map .trk .tw { fill: #fff; }
+.map .trk .wh { fill: #0b0b0f; stroke: #fff; stroke-width: 1; }
 .eta { position: absolute; left: 12px; bottom: 12px; padding: 9px 12px; border-radius: 12px; background: rgba(24, 24, 30, .92); border: 1px solid #2c2c34; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .eta small { display: block; font-size: 11px; color: #8a8c94; }
 .eta b { display: flex; align-items: baseline; gap: 8px; font-size: 16px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
@@ -536,10 +539,14 @@ body.open { overflow: hidden; }
 .pl2 li { display: flex; gap: 10px; }
 .pl2 li svg { flex: none; margin-top: 4px; }
 .cmp { margin-top: 16px; background: #fff; border-radius: 20px; box-shadow: 0 0 0 1px var(--line); }
-.cmp summary { list-style: none; cursor: pointer; min-height: 60px; padding: 0 26px; display: flex; align-items: center; justify-content: space-between; font-weight: 500; border-radius: 20px; }
-.cmp summary::-webkit-details-marker { display: none; }
-.cmp summary svg { transition: transform .35s var(--e); }
-.cmp[open] summary svg { transform: rotate(180deg); }
+.cmpt { width: 100%; min-height: 60px; padding: 0 26px; display: flex; align-items: center; justify-content: space-between; border: 0; border-radius: 20px; background: none; font: 500 16px/1.3 Inter, sans-serif; color: var(--ink); text-align: left; cursor: pointer; }
+.cmpt svg { transition: transform .45s var(--e); }
+.cmp.open .cmpt svg { transform: rotate(180deg); }
+.cmpb { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .55s var(--e); }
+.cmp.open .cmpb, .no-js .cmpb { grid-template-rows: 1fr; }
+.cmpb > div { overflow: hidden; min-height: 0; }
+.cmpb .scroll { opacity: 0; transform: translateY(-8px); transition: opacity .3s, transform .45s var(--e); }
+.cmp.open .cmpb .scroll, .no-js .cmpb .scroll { opacity: 1; transform: none; transition: opacity .45s .1s, transform .55s var(--e) .05s; }
 .scroll { overflow-x: auto; padding: 0 26px 22px; }
 .cmp table { width: 100%; border-collapse: collapse; font-size: 14.5px; min-width: 640px; }
 .cmp th, .cmp td { padding: 13px 10px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
