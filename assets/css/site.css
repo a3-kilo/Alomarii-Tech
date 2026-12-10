@@ -118,7 +118,7 @@ body.open .mb i::before { transform: translateY(6px) rotate(45deg); }
 body.open .mb i::after { transform: translateY(-6px) rotate(-45deg); }
 .mm { position: fixed; top: var(--hd); left: 0; right: 0; bottom: 0; z-index: 79; background: #fff; padding: 8px max(20px, 4vw) 40px; overflow-y: auto; visibility: hidden; opacity: 0; transition: opacity .3s, visibility .3s; }
 .mm a { display: block; font-size: 22px; font-weight: 600; letter-spacing: -.02em; padding: 16px 0; border-bottom: 1px solid var(--line); opacity: 0; transform: translateY(10px); transition: opacity .4s var(--e), transform .5s var(--e); transition-delay: calc(var(--i, 0) * 40ms); }
-.mm .btn { margin-top: 28px; width: 100%; height: 52px; font-size: 16px; border-bottom: 0; }
+.mm .btn { display: flex; justify-content: center; align-items: center; text-align: center; padding: 0 24px; margin-top: 28px; width: 100%; height: 52px; font-size: 16px; border-bottom: 0; }
 body.open .mm { visibility: visible; opacity: 1; }
 body.open .mm a { opacity: 1; transform: none; }
 body.open { overflow: hidden; }
@@ -329,7 +329,7 @@ body.open { overflow: hidden; }
 .on .au { animation: sx .5s var(--e) forwards; }
 .on .au:nth-of-type(1) { animation-delay: .3s; } .on .au:nth-of-type(2) { animation-delay: .8s; } .on .au:nth-of-type(3) { animation-delay: 1.3s; } .on .au:nth-of-type(4) { animation-delay: 1.8s; }
 @keyframes sx { to { opacity: 1; transform: none; } }
-@media (max-width: 900px) { .svx { grid-template-columns: minmax(0, 1fr); } .stg { order: -1; aspect-ratio: 4 / 3; } }
+@media (max-width: 900px) { .svx { grid-template-columns: minmax(0, 1fr); } .stg { aspect-ratio: 4 / 3; } .si .stg { margin: 4px 0 26px; } }
 @media (max-width: 520px) { .stg { aspect-ratio: 4 / 5; border-radius: 20px; } .scn { padding: 16px; } .ef dd { white-space: normal; } .chart .top { flex-direction: column; gap: 8px; } .chart svg { height: 120px; } .bb { padding: 8px 11px; } .ext { padding: 14px; } .eb { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; } .pp { height: 132px; padding: 9px; } .ef div { grid-template-columns: 58px minmax(0, 1fr); font-size: 12px; padding: 7px 0; } .si button { font-size: 17px; } .chat { font-size: 12.5px; } .inf, .aud { padding: 6px 12px; } }
 
 /* ---------- Process ---------- */

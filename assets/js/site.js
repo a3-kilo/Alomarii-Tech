@@ -217,7 +217,19 @@
     const scenes = $$('#stg .scn');
     const bars = $$('#inf .u i');
     let index = -1;
-    let auto = !RM;
+    const stg = $('#stg');
+    const home = stg.parentElement;
+    const narrow = matchMedia('(max-width: 900px)');
+    let auto = !RM && !narrow.matches;
+    /* On phones and tablets the example opens inside the chosen service, right under its description */
+    const place = () => {
+      const host = narrow.matches && index >= 0 ? items[index] : home;
+      if (stg.parentElement !== host) {
+        if (host === home) home.appendChild(stg);
+        else host.insertBefore(stg, $('.pg', host));
+      }
+    };
+    narrow.addEventListener('change', () => { if (narrow.matches) { auto = false; clearTimeout(timer); } place(); });
     let inView = false;
     let timer = 0;
     items.forEach((it) => it.style.setProperty('--t', DURATION + 'ms'));
@@ -235,7 +247,20 @@
       $('#stg').setAttribute('aria-labelledby', 'svt' + i);
       bars.forEach((b) => { b.style.width = '0'; });
       if (i === 4) setTimeout(() => bars.forEach((b) => { b.style.width = b.dataset.w + '%'; }), 250);
+      const btn = items[i].firstElementChild;
+      const before = btn.getBoundingClientRect().top;
       index = i;
+      place();
+      if (byUser && narrow.matches) {
+        /* keep the tapped service still while the previous one closes above it */
+        const end = performance.now() + 700;
+        const hold = () => {
+          const shift = btn.getBoundingClientRect().top - before;
+          if (Math.abs(shift) > 0.5) scrollBy(0, shift);
+          if (performance.now() < end) requestAnimationFrame(hold);
+        };
+        hold();
+      }
       clearTimeout(timer);
       if (auto && inView) timer = setTimeout(() => show((index + 1) % items.length), DURATION);
     };
