@@ -1,0 +1,39 @@
+# Keeps the free Supabase project active so it is never paused for inactivity.
+# Every two days it calls the contact-form function with ?keepalive=1, which runs one tiny
+# database read (a row count, no data returned). Nothing is written and no keys are needed.
+name: Keep Supabase active
+
+on:
+  schedule:
+    - cron: "23 5 */2 * *"   # 05:23 UTC every second day
+  workflow_dispatch:          # lets you run it by hand from the Actions tab
+
+permissions:
+  actions: write              # only used to keep this schedule switched on
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping the database through the form function
+        env:
+          URL: https://ltrtkzdszuvnmwppjxij.supabase.co/functions/v1/submit-lead?keepalive=1
+        run: |
+          for attempt in 1 2 3; do
+            code=$(curl -s -o response.json -w '%{http_code}' --max-time 30 "$URL" || echo 000)
+            echo "Attempt $attempt: HTTP $code $(cat response.json 2>/dev/null)"
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 30
+          done
+          echo "::error::Keep-alive failed. If the Supabase project is paused, restore it from the Supabase dashboard."
+          exit 1
+
+      # GitHub switches off scheduled workflows in repositories with no activity for 60 days.
+      # Re-enabling it here keeps the schedule running without any commits to the repository.
+      - name: Keep this schedule switched on
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/supabase-keepalive.yml/enable"
